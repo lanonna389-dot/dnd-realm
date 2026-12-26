@@ -1,0 +1,267 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>D&D REALM</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#15120f;color:#eee4d0;font-family:Georgia,serif}
+header{text-align:center;padding:25px 12px;background:linear-gradient(135deg,#21180f,#493018);border-bottom:2px solid #bd9145}
+header h1{font-size:30px;color:#e5bc70;margin:0;letter-spacing:3px}
+header p{color:#c6ae88;font-size:12px}
+main{max-width:650px;margin:auto;padding:16px}
+h2{color:#e5bc70}
+.panel{background:#28211b;border:1px solid #80613a;border-radius:12px;padding:17px;margin:15px 0}
+button{background:#9c7137;color:white;border:1px solid #d5aa62;padding:12px 15px;border-radius:8px;font-size:15px;cursor:pointer}
+button:active{transform:scale(.97)}
+.secondary{background:#413326}
+input,select{width:100%;padding:12px;margin:7px 0 14px;background:#171410;color:white;border:1px solid #80613a;border-radius:7px;font-size:16px}
+label{color:#d8b77c;font-size:14px}
+.row{display:flex;gap:8px;align-items:center}
+.row button{flex:1}
+.stat{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #50402d}
+.hp{font-size:28px;color:#e67d67}
+.hidden{display:none!important}
+.character{background:#33291f;padding:14px;border-radius:9px;margin:10px 0;border:1px solid #6d5335}
+.character h3{margin:0 0 8px;color:#e8c17c}
+.small{font-size:12px;color:#b9a98e}
+.dice{font-size:18px;text-align:center;padding:10px}
+footer{text-align:center;color:#8f806b;padding:25px;font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+<h1>⚔ D&D REALM ⚔</h1>
+<p>IL TUO MONDO. LA TUA AVVENTURA.</p>
+</header>
+
+<main>
+
+<section id="home">
+<div class="panel" style="text-align:center">
+<h2>Benvenuto, avventuriero</h2>
+<p>Entra nel mondo della tua campagna.</p>
+<button onclick="enter('master')">👑 ENTRA COME MASTER</button>
+<br><br>
+<button class="secondary" onclick="enter('player')">🛡 ENTRA COME GIOCATORE</button>
+</div>
+</section>
+
+<section id="master" class="hidden">
+<div class="row">
+<h2>👑 Pannello Master</h2>
+<button class="secondary" onclick="goHome()">Esci</button>
+</div>
+
+<div class="panel">
+<h2>Gestione personaggi</h2>
+<div id="masterCharacters"></div>
+</div>
+
+<div class="panel">
+<h2>+ Crea personaggio</h2>
+<label>Nome personaggio</label>
+<input id="newName" placeholder="Es. Aragon">
+<label>Classe</label>
+<select id="newClass">
+<option>Guerriero</option>
+<option>Mago</option>
+<option>Ladro</option>
+<option>Chierico</option>
+<option>Paladino</option>
+<option>Ranger</option>
+<option>Barbaro</option>
+<option>Bardo</option>
+<option>Druido</option>
+<option>Stregone</option>
+<option>Warlock</option>
+<option>Monaco</option>
+</select>
+<label>Livello</label>
+<input id="newLevel" type="number" value="1" min="1" max="20">
+<label>Punti vita massimi</label>
+<input id="newHP" type="number" value="20" min="1">
+<label>Classe armatura</label>
+<input id="newAC" type="number" value="10" min="0">
+<button onclick="createCharacter()">CREA PERSONAGGIO</button>
+</div>
+</section>
+
+<section id="player" class="hidden">
+<div class="row">
+<h2>🛡 Area Giocatore</h2>
+<button class="secondary" onclick="goHome()">Esci</button>
+</div>
+<div class="panel">
+<h2>Seleziona il tuo personaggio</h2>
+<select id="playerSelect" onchange="showPlayer()"></select>
+<div id="playerDetails"></div>
+</div>
+<div class="panel">
+<h2>🎲 Lancia un dado</h2>
+<div class="row">
+<button onclick="roll(4)">D4</button>
+<button onclick="roll(6)">D6</button>
+<button onclick="roll(8)">D8</button>
+</div>
+<br>
+<div class="row">
+<button onclick="roll(10)">D10</button>
+<button onclick="roll(12)">D12</button>
+<button onclick="roll(20)">D20</button>
+<button onclick="roll(100)">D100</button>
+</div>
+<div id="diceResult" class="dice">Pronto a tirare?</div>
+</div>
+</section>
+
+</main>
+
+<footer>D&D REALM · Il destino è nelle tue mani</footer>
+
+<script>
+let characters = JSON.parse(localStorage.getItem('dndCharacters') || '[]');
+
+function save(){
+ localStorage.setItem('dndCharacters',JSON.stringify(characters));
+}
+
+function enter(role){
+ document.getElementById('home').classList.add('hidden');
+ document.getElementById('master').classList.add('hidden');
+ document.getElementById('player').classList.add('hidden');
+ document.getElementById(role).classList.remove('hidden');
+ if(role==='master') renderMaster();
+ if(role==='player') renderPlayer();
+}
+
+function goHome(){
+ document.getElementById('home').classList.remove('hidden');
+ document.getElementById('master').classList.add('hidden');
+ document.getElementById('player').classList.add('hidden');
+}
+
+function createCharacter(){
+ const name=document.getElementById('newName').value.trim();
+ const hp=Number(document.getElementById('newHP').value);
+ const level=Number(document.getElementById('newLevel').value);
+ const ac=Number(document.getElementById('newAC').value);
+
+ if(!name || hp<1 || level<1 || ac<0){
+  alert('Inserisci dati validi!');
+  return;
+ }
+
+ characters.push({
+  id:Date.now(),
+  name,
+  classe:document.getElementById('newClass').value,
+  level,
+  hp,
+  maxHp:hp,
+  ac,
+  inventory:[]
+ });
+
+ save();
+ document.getElementById('newName').value='';
+ renderMaster();
+ alert('Personaggio creato!');
+}
+
+function renderMaster(){
+ const area=document.getElementById('masterCharacters');
+ if(!characters.length){
+  area.innerHTML='<p>Nessun personaggio presente.</p>';
+  return;
+ }
+ area.innerHTML=characters.map(c=>`
+ <div class="character">
+ <h3>${safe(c.name)} · ${safe(c.classe)}</h3>
+ <div class="stat">Livello <b>${c.level}</b></div>
+ <div class="stat">Punti vita <b>${c.hp}/${c.maxHp}</b></div>
+ <div class="stat">Classe armatura <b>${c.ac}</b></div>
+ <label>Modifica punti vita</label>
+ <div class="row">
+ <button onclick="changeHP(${c.id},-1)">−1</button>
+ <button onclick="changeHP(${c.id},-5)">−5</button>
+ <button onclick="changeHP(${c.id},5)">+5</button>
+ <button onclick="changeHP(${c.id},1)">+1</button>
+ </div>
+ <br>
+ <button class="secondary" onclick="deleteCharacter(${c.id})">Elimina personaggio</button>
+ </div>`).join('');
+}
+
+function changeHP(id,amount){
+ const c=characters.find(x=>x.id===id);
+ if(!c)return;
+ c.hp=Math.max(0,Math.min(c.maxHp,c.hp+amount));
+ save();
+ renderMaster();
+}
+
+function deleteCharacter(id){
+ if(!confirm('Vuoi eliminare questo personaggio?'))return;
+ characters=characters.filter(c=>c.id!==id);
+ save();
+ renderMaster();
+}
+
+function renderPlayer(){
+ const select=document.getElementById('playerSelect');
+ select.innerHTML=characters.map(c=>
+ `<option value="${c.id}">${safe(c.name)}</option>`
+ ).join('');
+ showPlayer();
+}
+
+function showPlayer(){
+ const id=Number(document.getElementById('playerSelect').value);
+ const c=characters.find(x=>x.id===id);
+ const area=document.getElementById('playerDetails');
+ if(!c){
+  area.innerHTML='<p>Nessun personaggio disponibile. Chiedi al Master di crearne uno.</p>';
+  return;
+ }
+ area.innerHTML=`
+ <div class="character">
+ <h3>${safe(c.name)}</h3>
+ <p>${safe(c.classe)} · Livello ${c.level}</p>
+ <div class="stat">❤️ Punti vita <span class="hp">${c.hp}/${c.maxHp}</span></div>
+ <div class="stat">🛡 Classe armatura <b>${c.ac}</b></div>
+ <br>
+ <label>Modifica i tuoi punti vita</label>
+ <div class="row">
+ <button onclick="changePlayerHP(${c.id},-1)">−1</button>
+ <button onclick="changePlayerHP(${c.id},1)">+1</button>
+ </div>
+ </div>`;
+}
+
+function changePlayerHP(id,amount){
+ const c=characters.find(x=>x.id===id);
+ if(!c)return;
+ c.hp=Math.max(0,Math.min(c.maxHp,c.hp+amount));
+ save();
+ showPlayer();
+}
+
+function roll(sides){
+ const result=Math.floor(Math.random()*sides)+1;
+ document.getElementById('diceResult').innerHTML=
+ '🎲 D'+sides+': <b>'+result+'</b>';
+}
+
+function safe(value){
+ return String(value).replace(/[&<>"']/g,ch=>({
+ '&':'&amp;','<':'&lt;','>':'&gt;',
+ '"':'&quot;',"'":'&#39;'
+ }[ch]));
+}
+</script>
+</body>
+</html>
